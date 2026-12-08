@@ -1,0 +1,17 @@
+{
+  "name": "veto-backend-functions",
+  "version": "1.0.0",
+  "description": "VETO Trusted Backend Cloud Functions for Reviewer Authorization, Zero-Trust Seat Reservations, and Authoritative Audit Logging",
+  "main": "index.mjs",
+  "type": "module",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --test firestore-database-config.test.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}

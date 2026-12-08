@@ -1,0 +1,1041 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- Helper Functions ---
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNotSuspended() {
+      return !('suspended' in request.auth.token && request.auth.token.suspended == true);
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Strict Owner privilege: provisioned strictly via offline Admin SDK script for the permanent app creator.
+    function isOwnerAdmin() {
+      return isAuthenticated() && isNotSuspended() && (
+        ('owner' in request.auth.token && request.auth.token.owner == true) ||
+        ('role' in request.auth.token && request.auth.token.role == 'OWNER')
+      );
+    }
+
+    // Strict delegated administrator privilege: requires server-minted OWNER or ADMIN role/claim.
+    // Ordinary verified users (`verified == true` alone), SPECIALIST, TRAINER, and MODERATOR claims
+    // NEVER receive global admin rights.
+    function isAdmin() {
+      return isOwnerAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          ('admin' in request.auth.token && request.auth.token.admin == true) ||
+          ('role' in request.auth.token && request.auth.token.role == 'ADMIN')
+        )
+      );
+    }
+
+    // Community moderator privilege (OWNER, ADMIN, or server-minted MODERATOR claim).
+    function isModerator() {
+      return isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          ('moderator' in request.auth.token && request.auth.token.moderator == true) ||
+          ('role' in request.auth.token && request.auth.token.role == 'MODERATOR')
+        )
+      );
+    }
+
+    // Backwards-compatible strict staff alias scoped exclusively to administrators.
+    function isPrivilegedStaff() {
+      return isAdmin();
+    }
+
+    // Designated clinical/training reviewers (server-minted OWNER, ADMIN, SPECIALIST, TRAINER, or trainingReviewer claim).
+    // Scoped strictly to training review workflows; never grants user-role, verification-review, or global moderation rights.
+    function isTrainingReviewer() {
+      return isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          ('trainingReviewer' in request.auth.token && request.auth.token.trainingReviewer == true) ||
+          ('role' in request.auth.token && request.auth.token.role in ['SPECIALIST', 'TRAINER'])
+        )
+      );
+    }
+
+    // Separated Badge Verification Reviewer claim (OWNER or server-minted badgeReviewer claim).
+    // Ordinary ADMIN claims WITHOUT `badgeReviewer == true` do NOT satisfy this check.
+    function isBadgeReviewer() {
+      return isOwnerAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          'badgeReviewer' in request.auth.token && request.auth.token.badgeReviewer == true
+        )
+      );
+    }
+
+    // Separated VETO Distinguished Committee claim (OWNER or server-minted distinguishedCommittee claim).
+    // Ordinary ADMIN claims WITHOUT `distinguishedCommittee == true` do NOT satisfy this check.
+    function isDistinguishedCommittee() {
+      return isOwnerAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          'distinguishedCommittee' in request.auth.token && request.auth.token.distinguishedCommittee == true
+        )
+      );
+    }
+
+    // --- Shared Integrity Helpers (P0-05) ---
+    function safeInt(data, field) {
+      return (field in data && data[field] is int) ? data[field] : 0;
+    }
+
+    function safeList(data, field) {
+      return (field in data && data[field] is list) ? data[field] : [];
+    }
+
+    function safeMap(data, field) {
+      return (field in data && data[field] is map) ? data[field] : {};
+    }
+
+    function isUidSetAdd(prevList, nextList, uid) {
+      return !(uid in prevList) &&
+        (uid in nextList) &&
+        nextList.size() == prevList.size() + 1 &&
+        nextList.hasAll(prevList);
+    }
+
+    function isUidSetRemove(prevList, nextList, uid) {
+      return (uid in prevList) &&
+        !(uid in nextList) &&
+        nextList.size() == prevList.size() - 1 &&
+        prevList.hasAll(nextList);
+    }
+
+    function isValidUidArrayToggleBody(prevList, nextList, prevCount, nextCount) {
+      return nextList is list &&
+        nextCount is int && (
+          (isUidSetAdd(prevList, nextList, request.auth.uid) && nextCount == prevCount + 1) ||
+          (isUidSetRemove(prevList, nextList, request.auth.uid) && prevCount > 0 && nextCount == prevCount - 1)
+        );
+    }
+
+    // Enforces atomic +/-1 counter parity tied to request.auth.uid membership in listField.
+    function isValidUidArrayToggle(listField, countField) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([listField, countField]) &&
+        (listField in request.resource.data) &&
+        (countField in request.resource.data) &&
+        isValidUidArrayToggleBody(
+          safeList(resource.data, listField),
+          request.resource.data[listField],
+          safeInt(resource.data, countField),
+          request.resource.data[countField]
+        );
+    }
+
+    function isValidCounterStepBody(nextCount, prevCount, minDelta, maxDelta) {
+      return nextCount is int &&
+        nextCount >= 0 &&
+        nextCount >= prevCount + minDelta &&
+        nextCount <= prevCount + maxDelta &&
+        nextCount != prevCount;
+    }
+
+    // Enforces bounded single-step counter increments/decrements without skipping or negative totals.
+    function isValidCounterStep(countField, minDelta, maxDelta) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([countField]) &&
+        (countField in request.resource.data) &&
+        isValidCounterStepBody(
+          request.resource.data[countField],
+          safeInt(resource.data, countField),
+          minDelta,
+          maxDelta
+        );
+    }
+
+    function validPollSwitchSlices(prevVotes, nextVotes, lo, hi, newChoice) {
+      let n = nextVotes.size();
+      let prevLo = (prevVotes[lo] is int && prevVotes[lo] >= 0) ? prevVotes[lo] : 0;
+      let prevHi = (prevVotes[hi] is int && prevVotes[hi] >= 0) ? prevVotes[hi] : 0;
+      let expLo = (lo == newChoice) ? prevLo + 1 : (prevLo > 0 ? prevLo - 1 : 0);
+      let expHi = (hi == newChoice) ? prevHi + 1 : (prevHi > 0 ? prevHi - 1 : 0);
+      return (lo == 0 || nextVotes[0:lo] == prevVotes[0:lo]) &&
+        (lo + 1 >= hi || nextVotes[lo + 1:hi] == prevVotes[lo + 1:hi]) &&
+        (hi + 1 >= n || nextVotes[hi + 1:n] == prevVotes[hi + 1:n]) &&
+        nextVotes[lo] is int && nextVotes[lo] == expLo &&
+        nextVotes[hi] is int && nextVotes[hi] == expHi;
+    }
+
+    function validPollFirstVoteSlices(prevVotes, nextVotes, newChoice) {
+      let n = nextVotes.size();
+      let prevVal = (prevVotes[newChoice] is int && prevVotes[newChoice] >= 0) ? prevVotes[newChoice] : 0;
+      return (newChoice == 0 || nextVotes[0:newChoice] == prevVotes[0:newChoice]) &&
+        (newChoice + 1 >= n || nextVotes[newChoice + 1:n] == prevVotes[newChoice + 1:n]) &&
+        nextVotes[newChoice] is int && nextVotes[newChoice] == prevVal + 1;
+    }
+
+    function validPollVoteBucketsChecked() {
+      let prevVotes = safeList(resource.data, 'pollVotes');
+      let nextVotes = request.resource.data.pollVotes;
+      let n = nextVotes.size();
+      let prevVoters = safeMap(resource.data, 'pollVoterIds');
+      let oldChoice = (request.auth.uid in prevVoters && prevVoters[request.auth.uid] is int) ? prevVoters[request.auth.uid] : -1;
+      let newChoice = request.resource.data.pollVoterIds[request.auth.uid];
+      return (
+        prevVotes.size() == n && (
+          (oldChoice == newChoice && nextVotes == prevVotes) ||
+          ((oldChoice < 0 || oldChoice >= n) && validPollFirstVoteSlices(prevVotes, nextVotes, newChoice)) ||
+          (oldChoice >= 0 && oldChoice < n && oldChoice != newChoice &&
+            validPollSwitchSlices(
+              prevVotes,
+              nextVotes,
+              oldChoice < newChoice ? oldChoice : newChoice,
+              oldChoice > newChoice ? oldChoice : newChoice,
+              newChoice
+            )
+          )
+        )
+      ) || (
+        prevVotes.size() == 0 &&
+        oldChoice < 0 &&
+        (newChoice == 0 || nextVotes[0:newChoice].hasOnly([0])) &&
+        nextVotes[newChoice] is int && nextVotes[newChoice] == 1 &&
+        (newChoice + 1 == n || nextVotes[newChoice + 1:n].hasOnly([0]))
+      );
+    }
+
+    // Enforces single-UID pollVoterIds update and exact 1-vote shift across pollVotes buckets.
+    function isValidPollVoteUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pollVotes', 'pollVoterIds']) &&
+        ('pollOptions' in resource.data) && resource.data.pollOptions is list &&
+        resource.data.pollOptions.size() >= 2 &&
+        resource.data.pollOptions.size() <= 10 &&
+        ('pollVotes' in request.resource.data) && request.resource.data.pollVotes is list &&
+        request.resource.data.pollVotes.size() == resource.data.pollOptions.size() &&
+        ('pollVoterIds' in request.resource.data) && request.resource.data.pollVoterIds is map &&
+        request.resource.data.pollVoterIds.diff(safeMap(resource.data, 'pollVoterIds')).affectedKeys().hasOnly([request.auth.uid]) &&
+        (request.auth.uid in request.resource.data.pollVoterIds) &&
+        request.resource.data.pollVoterIds[request.auth.uid] is int &&
+        request.resource.data.pollVoterIds[request.auth.uid] >= 0 &&
+        request.resource.data.pollVoterIds[request.auth.uid] < resource.data.pollOptions.size() &&
+        validPollVoteBucketsChecked();
+    }
+
+    function isValidSelfUserIntMapUpdate(fieldName) {
+      return (fieldName in request.resource.data) &&
+        request.resource.data[fieldName] is map &&
+        (
+          (!(fieldName in resource.data) && request.resource.data[fieldName].keys().hasOnly([request.auth.uid])) ||
+          ((fieldName in resource.data) && resource.data[fieldName] is map && request.resource.data[fieldName].diff(resource.data[fieldName]).affectedKeys().hasOnly([request.auth.uid]))
+        ) &&
+        (!(request.auth.uid in request.resource.data[fieldName]) ||
+          (request.resource.data[fieldName][request.auth.uid] is int && request.resource.data[fieldName][request.auth.uid] >= 0));
+    }
+
+    function isValidSelfUserBoolMapUpdate(fieldName) {
+      return (fieldName in request.resource.data) &&
+        request.resource.data[fieldName] is map &&
+        (
+          (!(fieldName in resource.data) && request.resource.data[fieldName].keys().hasOnly([request.auth.uid])) ||
+          ((fieldName in resource.data) && resource.data[fieldName] is map && request.resource.data[fieldName].diff(resource.data[fieldName]).affectedKeys().hasOnly([request.auth.uid]))
+        ) &&
+        (!(request.auth.uid in request.resource.data[fieldName]) ||
+          request.resource.data[fieldName][request.auth.uid] is bool);
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      function isTargetOwnerRecord() {
+        return ('appRole' in resource.data && resource.data.appRole == 'OWNER') ||
+          ('role' in resource.data && resource.data.role == 'OWNER');
+      }
+
+      function isTargetPrivilegedStaffRecord() {
+        return ('appRole' in resource.data && resource.data.appRole in ['OWNER', 'ADMIN', 'MODERATOR']) ||
+          ('role' in resource.data && resource.data.role in ['OWNER', 'ADMIN', 'MODERATOR']);
+      }
+
+      allow read: if isOwner(userId) || isAdmin();
+      // Force newly created profiles to use unverified/default roles, active status, and empty earned metrics/badges
+      allow create: if isOwner(userId) && isNotSuspended() && (
+        (!('id' in request.resource.data) || request.resource.data.id == userId) &&
+        (!('verificationStatus' in request.resource.data) || request.resource.data.verificationStatus == 'UNVERIFIED') &&
+        (!('documentVerificationStatus' in request.resource.data) || request.resource.data.documentVerificationStatus == 'NOT_SUBMITTED') &&
+        (!('accountStatus' in request.resource.data) || request.resource.data.accountStatus == 'ACTIVE') &&
+        (!('verified' in request.resource.data) || request.resource.data.verified == false) &&
+        (!('isVerified' in request.resource.data) || request.resource.data.isVerified == false) &&
+        (!('role' in request.resource.data) || !(request.resource.data.role in ['OWNER', 'ADMIN', 'STAFF', 'MODERATOR', 'SPECIALIST', 'TRAINER'])) &&
+        (!('appRole' in request.resource.data) || !(request.resource.data.appRole in ['OWNER', 'ADMIN', 'STAFF', 'MODERATOR', 'SPECIALIST', 'TRAINER'])) &&
+        (!('appointedByUid' in request.resource.data) || request.resource.data.appointedByUid == null) &&
+        (!('appointedByEmail' in request.resource.data) || request.resource.data.appointedByEmail == null) &&
+        (!('appointedAtMillis' in request.resource.data) || request.resource.data.appointedAtMillis == null) &&
+        (!('staffStatus' in request.resource.data) || request.resource.data.staffStatus == null) &&
+        (!('badges' in request.resource.data) || (request.resource.data.badges is list && request.resource.data.badges.size() == 0)) &&
+        (!('professionalBadges' in request.resource.data) || (request.resource.data.professionalBadges is list && request.resource.data.professionalBadges.size() == 0)) &&
+        (!('verifiedSpecialties' in request.resource.data) || (request.resource.data.verifiedSpecialties is list && request.resource.data.verifiedSpecialties.size() == 0)) &&
+        (!('isBadgeReviewerClaim' in request.resource.data) || request.resource.data.isBadgeReviewerClaim == false) &&
+        (!('isDistinguishedCommitteeClaim' in request.resource.data) || request.resource.data.isDistinguishedCommitteeClaim == false) &&
+        (!('endorsementCount' in request.resource.data) || request.resource.data.endorsementCount == 0) &&
+        (!('cpdPoints' in request.resource.data) || request.resource.data.cpdPoints == 0)
+      );
+      // Ordinary profile edits cannot alter verificationStatus, documentVerificationStatus, role, appRole,
+      // accountStatus, suspensionReason, verified/isVerified, staff governance metadata, badges, professionalBadges,
+      // verifiedSpecialties, badge governance flags, or document id.
+      // Ordinary Admins cannot touch Owner, Admin, or Moderator records or modify privileged staff/badge fields.
+      // OWNER cannot be demoted, suspended, or replaced via client writes; OWNER role is immutable.
+      allow update: if (
+        isOwnerAdmin() &&
+        !isTargetOwnerRecord() &&
+        (!('appRole' in request.resource.data) || request.resource.data.appRole != 'OWNER') &&
+        (!('role' in request.resource.data) || request.resource.data.role != 'OWNER')
+      ) || (
+        isOwnerAdmin() &&
+        isTargetOwnerRecord() &&
+        isOwner(userId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'appRole', 'role', 'accountStatus', 'suspensionReason', 'id',
+          'professionalBadges', 'verifiedSpecialties', 'isBadgeReviewerClaim', 'isDistinguishedCommitteeClaim'
+        ])
+      ) || (
+        isAdmin() &&
+        !isTargetPrivilegedStaffRecord() &&
+        (!('appRole' in request.resource.data) || !(request.resource.data.appRole in ['OWNER', 'ADMIN', 'MODERATOR'])) &&
+        (!('role' in request.resource.data) || !(request.resource.data.role in ['OWNER', 'ADMIN', 'MODERATOR'])) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'appRole', 'role', 'appointedByUid', 'appointedByEmail', 'appointedAtMillis', 'staffStatus',
+          'professionalBadges', 'verifiedSpecialties', 'isBadgeReviewerClaim', 'isDistinguishedCommitteeClaim'
+        ])
+      ) || (
+        isOwner(userId) && isNotSuspended() &&
+        (!('id' in resource.data) || request.resource.data.id == resource.data.id) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'verificationStatus', 'documentVerificationStatus', 'role', 'appRole',
+          'accountStatus', 'suspensionReason', 'isVerified', 'verified', 'badges', 'id',
+          'appointedByUid', 'appointedByEmail', 'appointedAtMillis', 'staffStatus',
+          'professionalBadges', 'verifiedSpecialties', 'isBadgeReviewerClaim', 'isDistinguishedCommitteeClaim'
+        ])
+      );
+      allow delete: if false;
+    }
+
+    // --- Trainings Collection & Subcollections ---
+    // ARCHITECTURAL LIMITATION & ZERO-TRUST NOTE:
+    // Client-side transactions enforce atomic reads-before-writes, seat limit enforcement,
+    // and duplicate prevention among cooperating app clients. However, client Firestore rules
+    // cannot guarantee cross-document atomicity between updating /trainings/{id} and creating
+    // /trainings/{id}/enrollments/{userId}. For true zero-trust seat allocation in adversarial
+    // high-throughput environments, a trusted server-side Cloud Function or Firebase Extension
+    // is required.
+    match /trainings/{trainingId} {
+      // Public discovery can only view APPROVED courses. Providers can view their own drafts.
+      allow read: if resource.data.approvalStatus == 'APPROVED' ||
+        (isAuthenticated() && resource.data.providerUserId == request.auth.uid) ||
+        isTrainingReviewer();
+
+      // Creating new training: must be authenticated and providerUserId must match current user.
+      // Non-admin providers MUST submit with PENDING_REVIEW (no self-approval) and zero counters.
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        (!('id' in request.resource.data) || request.resource.data.id == trainingId) &&
+        request.resource.data.providerUserId == request.auth.uid &&
+        (request.resource.data.approvalStatus == 'PENDING_REVIEW' || isAdmin()) &&
+        (!request.resource.data.keys().hasAny(['enrolledCount']) || request.resource.data.enrolledCount == 0) &&
+        (!request.resource.data.keys().hasAny(['reviewCount']) || request.resource.data.reviewCount == 0);
+
+      // Update rules:
+      // 1. Admins can update/approve independent trainings, BUT self-approval is forbidden.
+      // 2. Designated Training Reviewers (SPECIALIST / TRAINER) can ONLY update approvalStatus on
+      //    independent providers' trainings (cannot edit details, ownership, or enrolledCount).
+      // 3. Providers can edit training details but CANNOT self-approve, CANNOT alter enrolledCount/ratings,
+      //    and CANNOT reassign id, providerUserId, or providerClinicId.
+      // 4. ZERO-TRUST ENFORCEMENT: Direct client updates to enrolledCount are strictly DENIED.
+      allow update: if (
+          isAdmin() &&
+          (!('providerUserId' in resource.data) || resource.data.providerUserId != request.auth.uid)
+        ) || (
+          isTrainingReviewer() &&
+          (!('providerUserId' in resource.data) || resource.data.providerUserId != request.auth.uid) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approvalStatus']) &&
+          request.resource.data.approvalStatus in ['APPROVED', 'REJECTED', 'PENDING_REVIEW']
+        ) || (
+          isAuthenticated() && isNotSuspended() &&
+          'providerUserId' in resource.data &&
+          resource.data.providerUserId == request.auth.uid &&
+          request.resource.data.providerUserId == resource.data.providerUserId &&
+          (!resource.data.keys().hasAny(['providerClinicId']) || request.resource.data.providerClinicId == resource.data.providerClinicId) &&
+          request.resource.data.approvalStatus == resource.data.approvalStatus &&
+          ((!resource.data.keys().hasAny(['enrolledCount']) && !request.resource.data.keys().hasAny(['enrolledCount'])) ||
+            request.resource.data.enrolledCount == resource.data.enrolledCount) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'id', 'rating', 'reviewCount'
+          ])
+        );
+
+      allow delete: if isAdmin() ||
+        (isAuthenticated() && isNotSuspended() && resource.data.providerUserId == request.auth.uid && resource.data.approvalStatus == 'PENDING_REVIEW');
+
+      // Subcollection: Enrollments
+      // Server-only writes via the enrollInTraining Cloud Function (Admin SDK bypasses rules).
+      // Blocking all direct client writes prevents seat-limit and approval-status bypasses.
+      match /enrollments/{userId} {
+        allow read: if isOwner(userId) ||
+          (isAuthenticated() &&
+            exists(/databases/$(database)/documents/trainings/$(trainingId)) &&
+            get(/databases/$(database)/documents/trainings/$(trainingId)).data.providerUserId == request.auth.uid) ||
+          isAdmin();
+
+        allow create, update, delete: if false;
+      }
+    }
+
+    // --- Clinics Collection ---
+    match /clinics/{clinicId} {
+      allow read: if true;
+      // Prevent creating pre-verified clinics (supports both ClinicDto ownerUserId and legacy creatorUserId)
+      allow create: if isAuthenticated() &&
+        (!('id' in request.resource.data) || request.resource.data.id == clinicId) &&
+        (('ownerUserId' in request.resource.data && request.resource.data.ownerUserId == request.auth.uid) ||
+         ('creatorUserId' in request.resource.data && request.resource.data.creatorUserId == request.auth.uid)) &&
+        (!request.resource.data.keys().hasAny(['verificationStatus', 'isVerified']) || request.resource.data.verificationStatus in ['UNVERIFIED', 'PENDING']) &&
+        (!('isVerified' in request.resource.data) || request.resource.data.isVerified == false) &&
+        (!('reviewCount' in request.resource.data) || request.resource.data.reviewCount == 0);
+      // Only administrators can modify verificationStatus/isVerified/rating/reviewCount or reassign ownership
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        (('ownerUserId' in resource.data && resource.data.ownerUserId == request.auth.uid) ||
+         ('creatorUserId' in resource.data && resource.data.creatorUserId == request.auth.uid)) &&
+        (!('ownerUserId' in resource.data) || request.resource.data.ownerUserId == resource.data.ownerUserId) &&
+        (!('creatorUserId' in resource.data) || request.resource.data.creatorUserId == resource.data.creatorUserId) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'id', 'verificationStatus', 'isVerified', 'rating', 'reviewCount', 'ownerUserId', 'creatorUserId'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // --- Geographic Reference Data (Read-only for public, admin-managed) ---
+    match /governorates/{govId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /cities/{cityId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /districts/{districtId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /locations/{locId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // --- Clinical Cases & Comments ---
+    match /clinicalCases/{caseId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.authorId == request.auth.uid &&
+        (!('id' in request.resource.data) || request.resource.data.id == caseId) &&
+        (!('likesCount' in request.resource.data) || request.resource.data.likesCount == 0) &&
+        (!('commentsCount' in request.resource.data) || request.resource.data.commentsCount == 0) &&
+        (!('savesCount' in request.resource.data) || request.resource.data.savesCount == 0) &&
+        (!('sharesCount' in request.resource.data) || request.resource.data.sharesCount == 0) &&
+        (!('likedByUserIds' in request.resource.data) || (request.resource.data.likedByUserIds is list && request.resource.data.likedByUserIds.size() == 0)) &&
+        (!('savedByUserIds' in request.resource.data) || (request.resource.data.savedByUserIds is list && request.resource.data.savedByUserIds.size() == 0));
+      allow update: if isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          (
+            resource.data.authorId == request.auth.uid &&
+            request.resource.data.authorId == resource.data.authorId &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'id', 'authorId', 'isVerifiedCase', 'authorVerified',
+              'likesCount', 'likedByUserIds', 'savesCount', 'savedByUserIds',
+              'commentsCount', 'sharesCount', 'isLiked', 'isSaved'
+            ])
+          ) ||
+          isValidUidArrayToggle('likedByUserIds', 'likesCount') ||
+          isValidUidArrayToggle('savedByUserIds', 'savesCount') ||
+          isValidCounterStep('commentsCount', -1, 1)
+        )
+      );
+      allow delete: if isAdmin() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isNotSuspended() &&
+          request.resource.data.authorId == request.auth.uid &&
+          (!('postId' in request.resource.data) || request.resource.data.postId == caseId) &&
+          (!('likesCount' in request.resource.data) || request.resource.data.likesCount == 0) &&
+          (!('likedByUserIds' in request.resource.data) || (request.resource.data.likedByUserIds is list && request.resource.data.likedByUserIds.size() == 0));
+        allow update: if isAdmin() || (
+          isAuthenticated() && isNotSuspended() && (
+            (
+              resource.data.authorId == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'references'])
+            ) ||
+            isValidUidArrayToggle('likedByUserIds', 'likesCount')
+          )
+        );
+        allow delete: if isAdmin() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+      }
+    }
+
+    // --- Community Posts, Comments & Reports ---
+    match /posts/{postId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.authorId == request.auth.uid &&
+        (!('id' in request.resource.data) || request.resource.data.id == postId) &&
+        (!('likesCount' in request.resource.data) || request.resource.data.likesCount == 0) &&
+        (!('commentsCount' in request.resource.data) || request.resource.data.commentsCount == 0) &&
+        (!('sharesCount' in request.resource.data) || request.resource.data.sharesCount == 0) &&
+        (!('savedCount' in request.resource.data) || request.resource.data.savedCount == 0) &&
+        (!('likedByUserIds' in request.resource.data) || (request.resource.data.likedByUserIds is list && request.resource.data.likedByUserIds.size() == 0)) &&
+        (!('savedByUserIds' in request.resource.data) || (request.resource.data.savedByUserIds is list && request.resource.data.savedByUserIds.size() == 0)) &&
+        (!('pollVoterIds' in request.resource.data) || (request.resource.data.pollVoterIds is map && request.resource.data.pollVoterIds.size() == 0)) &&
+        (!('isReported' in request.resource.data) || request.resource.data.isReported == false);
+      allow update: if isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          (
+            resource.data.authorId == request.auth.uid &&
+            request.resource.data.authorId == resource.data.authorId &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'id', 'authorId', 'authorVerified',
+              'likesCount', 'likedByUserIds', 'savedCount', 'savedByUserIds', 'savesCount',
+              'commentsCount', 'sharesCount', 'pollVotes', 'pollVoterIds', 'userPollVote',
+              'isLiked', 'isSaved', 'isReported'
+            ])
+          ) ||
+          isValidUidArrayToggle('likedByUserIds', 'likesCount') ||
+          isValidUidArrayToggle('savedByUserIds', 'savedCount') ||
+          isValidCounterStep('commentsCount', -1, 1) ||
+          isValidPollVoteUpdate()
+        )
+      );
+      allow delete: if isModerator() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isNotSuspended() &&
+          request.resource.data.authorId == request.auth.uid &&
+          (!('postId' in request.resource.data) || request.resource.data.postId == postId) &&
+          (!('likesCount' in request.resource.data) || request.resource.data.likesCount == 0) &&
+          (!('likedByUserIds' in request.resource.data) || (request.resource.data.likedByUserIds is list && request.resource.data.likedByUserIds.size() == 0));
+        allow update: if isAdmin() || (
+          isAuthenticated() && isNotSuspended() && (
+            (
+              resource.data.authorId == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'references'])
+            ) ||
+            isValidUidArrayToggle('likedByUserIds', 'likesCount')
+          )
+        );
+        allow delete: if isModerator() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+      }
+
+      match /reports/{reportId} {
+        allow read: if isModerator() || (isAuthenticated() && resource.data.reportedByUserId == request.auth.uid);
+        allow create: if isAuthenticated() && isNotSuspended() && request.resource.data.reportedByUserId == request.auth.uid;
+        allow update, delete: if isModerator();
+      }
+    }
+
+    // Legacy top-level comments collection retired (all comments live under posts/*/comments or clinicalCases/*/comments)
+    match /comments/{commentId} {
+      allow read, write: if false;
+    }
+
+    // --- Emergency Triage Cases, Responses & Reports ---
+    match /emergencyCases/{caseId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.authorId == request.auth.uid &&
+        (!('id' in request.resource.data) || request.resource.data.id == caseId) &&
+        (!('savesCount' in request.resource.data) || request.resource.data.savesCount == 0) &&
+        (!('responsesCount' in request.resource.data) || request.resource.data.responsesCount == 0) &&
+        (!('viewsCount' in request.resource.data) || request.resource.data.viewsCount == 0) &&
+        (!('savedByUserIds' in request.resource.data) || (request.resource.data.savedByUserIds is list && request.resource.data.savedByUserIds.size() == 0)) &&
+        (!('isReported' in request.resource.data) || request.resource.data.isReported == false);
+      allow update: if isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          (
+            resource.data.authorId == request.auth.uid &&
+            request.resource.data.authorId == resource.data.authorId &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'id', 'authorId', 'authorVerificationStatus',
+              'savesCount', 'savedByUserIds', 'responsesCount', 'viewsCount', 'isSaved', 'isReported'
+            ])
+          ) ||
+          isValidUidArrayToggle('savedByUserIds', 'savesCount') ||
+          isValidCounterStep('responsesCount', 1, 1)
+        )
+      );
+      allow delete: if isModerator() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+
+      match /emergencyResponses/{responseId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && isNotSuspended() &&
+          request.resource.data.authorId == request.auth.uid &&
+          (!('caseId' in request.resource.data) || request.resource.data.caseId == caseId) &&
+          (!('helpfulVotes' in request.resource.data) || request.resource.data.helpfulVotes == 0) &&
+          (!('isMarkedHelpful' in request.resource.data) || request.resource.data.isMarkedHelpful == false) &&
+          (!('helpfulVotedByUserIds' in request.resource.data) || (request.resource.data.helpfulVotedByUserIds is list && request.resource.data.helpfulVotedByUserIds.size() == 0));
+        allow update: if isAdmin() || (
+          isAuthenticated() && isNotSuspended() && (
+            (
+              resource.data.authorId == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'responseType'])
+            ) ||
+            (
+              exists(/databases/$(database)/documents/emergencyCases/$(caseId)) &&
+              get(/databases/$(database)/documents/emergencyCases/$(caseId)).data.authorId == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isMarkedHelpful']) &&
+              request.resource.data.isMarkedHelpful is bool
+            ) ||
+            isValidUidArrayToggle('helpfulVotedByUserIds', 'helpfulVotes')
+          )
+        );
+        allow delete: if isModerator() || (isAuthenticated() && isNotSuspended() && resource.data.authorId == request.auth.uid);
+      }
+
+      match /reports/{reportId} {
+        allow read: if isModerator() || (isAuthenticated() && resource.data.reportedByUserId == request.auth.uid);
+        allow create: if isAuthenticated() && isNotSuspended() && request.resource.data.reportedByUserId == request.auth.uid;
+        allow update, delete: if isModerator();
+      }
+    }
+
+    // --- Marketplace Listings, Inquiries & Reports ---
+    match /marketplaceListings/{listingId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.sellerId == request.auth.uid &&
+        (!('id' in request.resource.data) || request.resource.data.id == listingId) &&
+        (!('savesCount' in request.resource.data) || request.resource.data.savesCount == 0) &&
+        (!('viewsCount' in request.resource.data) || request.resource.data.viewsCount == 0) &&
+        (!('inquiryCount' in request.resource.data) || request.resource.data.inquiryCount == 0) &&
+        (!('savedByUserIds' in request.resource.data) || (request.resource.data.savedByUserIds is list && request.resource.data.savedByUserIds.size() == 0));
+      allow update: if isAdmin() || (
+        isAuthenticated() && isNotSuspended() && (
+          (
+            resource.data.sellerId == request.auth.uid &&
+            request.resource.data.sellerId == resource.data.sellerId &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'id', 'sellerId', 'sellerVerificationStatus',
+              'savesCount', 'savedByUserIds', 'viewsCount', 'inquiryCount', 'isSaved'
+            ])
+          ) ||
+          isValidUidArrayToggle('savedByUserIds', 'savesCount')
+        )
+      );
+      allow delete: if isModerator() || (isAuthenticated() && isNotSuspended() && resource.data.sellerId == request.auth.uid);
+
+      match /inquiries/{inquiryId} {
+        function isListingSeller() {
+          return isAuthenticated() &&
+            exists(/databases/$(database)/documents/marketplaceListings/$(listingId)) &&
+            get(/databases/$(database)/documents/marketplaceListings/$(listingId)).data.sellerId == request.auth.uid;
+        }
+
+        function isInquiryBuyer() {
+          return isAuthenticated() && resource.data.buyerId == request.auth.uid;
+        }
+
+        allow read: if isAdmin() || isInquiryBuyer() || isListingSeller();
+
+        allow create: if isAuthenticated() &&
+          request.resource.data.buyerId == request.auth.uid &&
+          (!('listingId' in request.resource.data) || request.resource.data.listingId == listingId) &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'PENDING');
+
+        allow update: if (
+            isAdmin() &&
+            request.resource.data.buyerId == resource.data.buyerId &&
+            (!('listingId' in resource.data) || request.resource.data.listingId == resource.data.listingId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+            request.resource.data.status in ['PENDING', 'REPLIED', 'CLOSED']
+          ) || (
+            isAuthenticated() &&
+            request.resource.data.buyerId == resource.data.buyerId &&
+            (!('listingId' in resource.data) || request.resource.data.listingId == resource.data.listingId) &&
+            (!('id' in resource.data) || request.resource.data.id == resource.data.id) &&
+            (
+              (
+                isInquiryBuyer() && (
+                  (
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+                    resource.data.status in ['PENDING', 'REPLIED'] &&
+                    request.resource.data.status == 'CLOSED'
+                  ) || (
+                    resource.data.status == 'PENDING' &&
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                      'message', 'offeredPrice', 'buyerPhone', 'buyerEmail'
+                    ]) &&
+                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['message']) ||
+                      request.resource.data.message is string) &&
+                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['buyerPhone']) ||
+                      request.resource.data.buyerPhone is string) &&
+                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['buyerEmail']) ||
+                      request.resource.data.buyerEmail is string) &&
+                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['offeredPrice']) ||
+                      request.resource.data.offeredPrice == null ||
+                      (request.resource.data.offeredPrice is number && request.resource.data.offeredPrice >= 0))
+                  )
+                )
+              ) || (
+                isListingSeller() &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+                (
+                  (resource.data.status == 'PENDING' && request.resource.data.status in ['REPLIED', 'CLOSED']) ||
+                  (resource.data.status == 'REPLIED' && request.resource.data.status == 'CLOSED')
+                )
+              )
+            )
+          );
+
+        allow delete: if isAdmin();
+      }
+
+      match /reports/{reportId} {
+        allow read: if isModerator() || (isAuthenticated() && resource.data.reporterId == request.auth.uid);
+        allow create: if isAuthenticated() && isNotSuspended() && request.resource.data.reporterId == request.auth.uid;
+        allow update, delete: if isModerator();
+      }
+    }
+
+    match /marketplaceInquiries/{inquiryId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.buyerId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        request.resource.data.buyerId == request.auth.uid &&
+        (!('status' in request.resource.data) || request.resource.data.status == 'PENDING');
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Chat & Messaging ---
+    match /conversations/{convId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.participantIds;
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.participantIds is list &&
+        request.resource.data.participantIds.size() >= 1 &&
+        request.auth.uid in request.resource.data.participantIds &&
+        (!('id' in request.resource.data) || request.resource.data.id == convId);
+      allow update: if isAdmin() || (
+        isAuthenticated() && isNotSuspended() &&
+        request.auth.uid in resource.data.participantIds &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'lastMessage', 'lastMessageAt', 'updatedAt', 'updatedAtMillis',
+          'unreadCountByUser', 'archivedByUser', 'mutedByUser'
+        ]) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastMessage']) ||
+          request.resource.data.lastMessage is string) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastMessageAt']) ||
+          request.resource.data.lastMessageAt is string) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) ||
+          request.resource.data.updatedAt is string) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAtMillis']) ||
+          request.resource.data.updatedAtMillis is int) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['unreadCountByUser']) ||
+          isValidSelfUserIntMapUpdate('unreadCountByUser')) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['archivedByUser']) ||
+          isValidSelfUserBoolMapUpdate('archivedByUser')) &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mutedByUser']) ||
+          isValidSelfUserBoolMapUpdate('mutedByUser'))
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{msgId} {
+        allow read: if isAuthenticated() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds;
+        allow create: if isAuthenticated() && isNotSuspended() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds &&
+          request.resource.data.senderId == request.auth.uid &&
+          (!('conversationId' in request.resource.data) || request.resource.data.conversationId == convId);
+        allow update: if isAuthenticated() && isNotSuspended() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds &&
+          (
+            isAdmin() ||
+            (
+              resource.data.senderId == request.auth.uid &&
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                'content', 'isEdited', 'editedAt'
+              ]) &&
+              (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['content']) ||
+                request.resource.data.content is string) &&
+              (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isEdited']) ||
+                request.resource.data.isEdited is bool) &&
+              (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['editedAt']) ||
+                request.resource.data.editedAt == null ||
+                request.resource.data.editedAt is string)
+            )
+          );
+        allow delete: if isAuthenticated() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds &&
+          (resource.data.senderId == request.auth.uid || isAdmin());
+      }
+
+      match /reports/{reportId} {
+        allow read: if isAdmin() || (isAuthenticated() && resource.data.reportedByUserId == request.auth.uid);
+        allow create: if isAuthenticated() &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(convId)).data.participantIds &&
+          request.resource.data.reportedByUserId == request.auth.uid;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // --- Education, Mentorship, Knowledge, CME & Weekly Challenge ---
+    match /mentorProfiles/{mentorId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid &&
+        (!('isVerified' in request.resource.data) || request.resource.data.isVerified == false) &&
+        (!('completedSessionsCount' in request.resource.data) || request.resource.data.completedSessionsCount == 0)
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'id', 'userId', 'isVerified', 'rating', 'completedSessionsCount'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /mentorshipRequests/{requestId} {
+      function isMentee() {
+        return isAuthenticated() && resource.data.menteeId == request.auth.uid;
+      }
+
+      function isIntendedMentor() {
+        return isAuthenticated() && (
+          resource.data.mentorId == request.auth.uid ||
+          (exists(/databases/$(database)/documents/mentorProfiles/$(resource.data.mentorId)) &&
+           get(/databases/$(database)/documents/mentorProfiles/$(resource.data.mentorId)).data.userId == request.auth.uid)
+        );
+      }
+
+      function validStatusTransitionByMentor() {
+        return (
+          (resource.data.status == 'PENDING' && request.resource.data.status in ['ACCEPTED', 'REJECTED']) ||
+          (resource.data.status == 'ACCEPTED' && request.resource.data.status in ['ACTIVE', 'COMPLETED']) ||
+          (resource.data.status == 'ACTIVE' && request.resource.data.status == 'COMPLETED')
+        );
+      }
+
+      function linkedConversationUnchanged() {
+        return (!('linkedConversationId' in resource.data) && !('linkedConversationId' in request.resource.data)) ||
+          request.resource.data.linkedConversationId == resource.data.linkedConversationId;
+      }
+
+      function canLinkConversation() {
+        return request.resource.data.status in ['ACCEPTED', 'ACTIVE'] &&
+          (!('linkedConversationId' in resource.data) || resource.data.linkedConversationId == null) &&
+          request.resource.data.linkedConversationId is string &&
+          request.resource.data.linkedConversationId.size() > 0;
+      }
+
+      allow get: if isAdmin() || isMentee() || isIntendedMentor();
+      allow list: if isAdmin() || isMentee() || (isAuthenticated() && resource.data.mentorId == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.menteeId == request.auth.uid &&
+        request.resource.data.status == 'PENDING' &&
+        (!('linkedConversationId' in request.resource.data) || request.resource.data.linkedConversationId == null);
+
+      allow update: if (
+          isAdmin() &&
+          request.resource.data.menteeId == resource.data.menteeId &&
+          request.resource.data.mentorId == resource.data.mentorId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'linkedConversationId'])
+        ) || (
+          isMentee() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          resource.data.status in ['PENDING', 'ACCEPTED', 'ACTIVE'] &&
+          request.resource.data.status == 'CANCELLED'
+        ) || (
+          isIntendedMentor() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'linkedConversationId']) &&
+          (
+            (validStatusTransitionByMentor() && (
+              linkedConversationUnchanged() ||
+              (request.resource.data.status in ['ACCEPTED', 'ACTIVE'] && canLinkConversation())
+            )) ||
+            (request.resource.data.status == resource.data.status && canLinkConversation())
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /clinicalLearningCases/{caseId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+
+      match /progress/{userId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create, update: if isOwner(userId) &&
+          (!('userId' in request.resource.data) || request.resource.data.userId == userId) &&
+          (!('caseId' in request.resource.data) || request.resource.data.caseId == caseId);
+        allow delete: if isOwner(userId) || isAdmin();
+      }
+    }
+
+    match /knowledgeArticles/{articleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /veterinaryDrugReferences/{drugId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAdmin();
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isRead']) &&
+        request.resource.data.isRead is bool;
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /caseOfTheWeek/{challengeId} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['submissionsCount']) &&
+        request.resource.data.submissionsCount is int &&
+        ((!('submissionsCount' in resource.data) && request.resource.data.submissionsCount == 1) ||
+         (resource.data.submissionsCount is int && request.resource.data.submissionsCount == resource.data.submissionsCount + 1))
+      );
+
+      match /submissions/{subId} {
+        allow read: if isAuthenticated();
+        allow create: if isAuthenticated() && request.resource.data.authorId == request.auth.uid;
+        allow update: if isAdmin() || (
+          isAuthenticated() &&
+          resource.data.authorId == request.auth.uid &&
+          request.resource.data.authorId == resource.data.authorId &&
+          (!('id' in resource.data) || request.resource.data.id == resource.data.id)
+        );
+        allow delete: if isAdmin() || (isAuthenticated() && resource.data.authorId == request.auth.uid);
+      }
+    }
+
+    match /cmeProgress/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /cmeCertificates/{certId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    // --- Verification Requests ---
+    // AI / client submissions can NEVER self-approve (`APPROVED` / `VERIFIED`) or accept `UNKNOWN` docs.
+    // Reviewers (`OWNER` / `ADMIN`) cannot approve/reject their own request and must provide a rejectionReason.
+    match /verificationRequests/{reqId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.userId == request.auth.uid &&
+        (!('status' in request.resource.data) || request.resource.data.status == 'PENDING') &&
+        (!('documentVerificationStatus' in request.resource.data) || request.resource.data.documentVerificationStatus == 'PENDING') &&
+        (!('reviewedByUid' in request.resource.data) || request.resource.data.reviewedByUid == null) &&
+        (!('documentType' in request.resource.data) || request.resource.data.documentType in ['VETERINARY_SYNDICATE_CARD', 'VETERINARY_STUDENT_ID']);
+      allow update: if isAdmin() &&
+        resource.data.userId != request.auth.uid &&
+        (!('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId) &&
+        (
+          !('documentVerificationStatus' in request.resource.data) ||
+          request.resource.data.documentVerificationStatus == 'APPROVED' ||
+          (
+            request.resource.data.documentVerificationStatus in ['REJECTED', 'NEEDS_RESUBMISSION'] &&
+            'rejectionReason' in request.resource.data &&
+            request.resource.data.rejectionReason is string &&
+            request.resource.data.rejectionReason.size() > 0
+          )
+        );
+      allow delete: if isOwnerAdmin();
+    }
+
+    // --- CollectionGroup Reports Index Access for Moderation Staff ---
+    match /{path=**}/reports/{reportId} {
+      allow read: if isModerator();
+      allow update: if isModerator();
+    }
+
+    // --- Governance App Settings (Owner-only write, Admin/Owner read) ---
+    match /adminSettings/{settingId} {
+      allow read: if isAdmin();
+      allow write: if isOwnerAdmin();
+    }
+
+    // --- Append-Only Audit Logging ---
+    // ARCHITECTURAL NOTE: Client-created audit events represent non-authoritative client telemetry.
+    // Privileged actions (role appointments, revocations, suspensions, verification decisions,
+    // moderation, settings updates) emit authoritative server-side audit trails with
+    // { actorUid, targetUid, action, previousRole, newRole, timestamp, result } strictly from Admin SDK.
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.actorId == request.auth.uid &&
+        request.resource.data.keys().hasAll(['id', 'eventType', 'actorId', 'timestamp']) &&
+        !request.resource.data.keys().hasAny(['actorUid', 'targetUid', 'action', 'previousRole', 'newRole', 'result']) &&
+        !request.resource.data.eventType.matches('^(REVIEWER_|TRAINING_.*_ADMIN|ADMIN_|OWNER_|STAFF_|USER_SUSPENDED|USER_REACTIVATED|MODERATOR_|VERIFICATION_(APPROVED|REJECTED|RESUBMISSION)|CONTENT_REMOVED_|REPORT_RESOLVED).*');
+      allow update, delete: if false;
+    }
+
+    // --- Professional Badge System & Public/Private Isolation ---
+    // Public projection readable by authenticated VETO users; contains ZERO private evidence paths,
+    // registration numbers, email/phone, or internal notes. Mutated strictly by server Admin SDK.
+    match /publicBadgeProfiles/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    // Badge applications & Distinguished nominations:
+    // - Applicants/targets/nominators can read their own items.
+    // - Faculty/Specialist/Vet applications readable strictly by `isBadgeReviewer()`.
+    // - Distinguished applications/nominations readable strictly by `isDistinguishedCommittee()`.
+    // - All approval/rejection/revocation updates happen exclusively via Cloud Functions (`reviewBadgeApplication`).
+    match /badgeApplications/{appId} {
+      allow read: if isAuthenticated() && (
+        resource.data.applicantUid == request.auth.uid ||
+        resource.data.targetUid == request.auth.uid ||
+        resource.data.nominatorUid == request.auth.uid ||
+        (resource.data.badgeType == 'DISTINGUISHED_PROFESSIONAL' && isDistinguishedCommittee()) ||
+        (resource.data.badgeType != 'DISTINGUISHED_PROFESSIONAL' && isBadgeReviewer())
+      );
+      allow create: if isAuthenticated() && isNotSuspended() &&
+        request.resource.data.applicantUid == request.auth.uid &&
+        request.resource.data.status == 'PENDING' &&
+        (!('reviewerUid' in request.resource.data) || request.resource.data.reviewerUid == null) &&
+        (!('linkedBadgeId' in request.resource.data) || request.resource.data.linkedBadgeId == null) &&
+        (!('isSuspectedFabricated' in request.resource.data) || request.resource.data.isSuspectedFabricated == false) &&
+        (!('aiPreCheckStatus' in request.resource.data) || request.resource.data.aiPreCheckStatus in ['PENDING', 'NEEDS_RESUBMISSION']);
+      allow update, delete: if false;
+    }
+
+    // Strictly private supporting evidence metadata: never readable by ordinary community users.
+    match /privateBadgeEvidence/{evidenceId} {
+      allow read: if isAuthenticated() && (
+        resource.data.ownerUid == request.auth.uid ||
+        (resource.data.badgeType == 'DISTINGUISHED_PROFESSIONAL' && isDistinguishedCommittee()) ||
+        (resource.data.badgeType != 'DISTINGUISHED_PROFESSIONAL' && isBadgeReviewer())
+      );
+      allow write: if false;
+    }
+
+    // Immutable badge governance & verification audit history (Admin SDK append-only).
+    match /badgeAuditLogs/{logId} {
+      allow read: if isBadgeReviewer() || isDistinguishedCommittee() || isOwnerAdmin();
+      allow write: if false;
+    }
+
+    // --- Designated Diagnostics Collection (Owner/Admin Read-Only Verification Probe) ---
+    match /diagnostics/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if false;
+    }
+  }
+}

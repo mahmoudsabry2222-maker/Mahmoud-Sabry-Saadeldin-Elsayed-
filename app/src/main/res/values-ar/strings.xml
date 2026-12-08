@@ -1,0 +1,243 @@
+<resources>
+    <string name="app_name">Veto</string>
+    <string name="app_brand_tagline">VETO • الشبكة البيطرية المهنية</string>
+    <string name="about_veto_title">حول تطبيق VETO</string>
+    <string name="about_veto_description">منصة متكاملة للتعاون الإكلينيكي والاستشارات البيطرية العاجلة والتعليم الطبي المستمر ودليل العيادات للأطباء البيطريين.</string>
+
+    <!-- AI Professional Identity Verification (Arabic) -->
+    <string name="verif_screen_title">توثيق الهوية المهنية بالذكاء الاصطناعي</string>
+    <string name="verif_screen_subtitle">ارفع صورة كارنيه نقابة الأطباء البيطريين أو كارنيه كلية الطب البيطري للفحص الأولي ومراجعة الإدارة.</string>
+    <string name="verif_doc_type_label">اختر نوع المستند الرسمي</string>
+    <string name="verif_pick_gallery">اختيار من المعرض</string>
+    <string name="verif_take_photo">التقاط صورة بالكاميرا</string>
+    <string name="verif_analyzing">جارٍ فحص المستند بالذكاء الاصطناعي وقراءة البيانات…</string>
+    <string name="verif_submit_btn">إرسال للمراجعة الآمنة</string>
+    <string name="verif_retake_btn">التقاط صورة أخرى</string>
+    <string name="verif_ai_guard_notice">يقوم الذكاء الاصطناعي بفحص وضوح المستند واستخراج البيانات فقط؛ الاعتماد النهائي يتم حصرياً بواسطة المالك أو المسؤول.</string>
+    <string name="verif_status_not_submitted">لم يتم التقديم</string>
+    <string name="verif_status_pending">قيد المراجعة</string>
+    <string name="verif_status_approved">معتمد</string>
+    <string name="verif_status_rejected">مرفوض</string>
+    <string name="verif_status_needs_resubmission">يتطلب إعادة التقديم</string>
+    <string name="verif_doc_syndicate_card">كارنيه نقابة الأطباء البيطريين</string>
+    <string name="verif_doc_student_id_card">كارنيه كلية الطب البيطري / الجامعة</string>
+    <string name="verif_reg_number_label">رقم الترخيص المهني / القيد</string>
+    <string name="verif_reg_number_placeholder">أدخل رقم القيد أو التسجيل (اختياري)</string>
+    <string name="verif_student_reg_notice">رقم القيد الجامعي يثبت الدراسة الأكاديمية فقط ولا يُعامل كترخيص مزاولة مهنة الطب البيطري.</string>
+    <string name="verif_issuing_org_label">الجهة المُصدرة</string>
+    <string name="verif_org_egyptian_syndicate">نقابة الأطباء البيطريين المصرية</string>
+    <string name="verif_org_vet_faculty">كلية الطب البيطري / الجامعة</string>
+    <string name="verif_org_other_authority">جهة بيطرية أخرى</string>
+    <string name="verif_grad_year_graduate">سنة التخرج (اختياري)</string>
+    <string name="verif_grad_year_student">سنة التخرج المتوقعة (اختياري)</string>
+
+    <!-- Owner & Admin Governance Dashboard (Arabic) -->
+    <string name="admin_console_title">لوحة تحكم المالك والإدارة</string>
+    <string name="admin_console_subtitle">حوكمة المنصة وطلبات التوثيق ومراجعة المحتوى</string>
+    <string name="admin_open_console">فتح لوحة الإدارة</string>
+    <string name="admin_tab_overview">نظرة عامة</string>
+    <string name="admin_tab_users">الأعضاء</string>
+    <string name="admin_tab_verifications">التوثيقات</string>
+    <string name="admin_tab_moderation">البلاغات</string>
+    <string name="admin_tab_governance">الحوكمة</string>
+    <string name="admin_approve">اعتماد</string>
+    <string name="admin_reject">رفض</string>
+    <string name="admin_request_resubmit">طلب إعادة رفع</string>
+    <string name="admin_suspend">إيقاف الحساب</string>
+    <string name="admin_reactivate">إعادة تفعيل</string>
+    <string name="admin_assign_role">تغيير الدور</string>
+    <string name="admin_owner_protected">حساب المالك المحمي</string>
+    <string name="admin_remove_content">حذف المحتوى</string>
+    <string name="admin_dismiss_report">تجاهل البلاغ</string>
+    <string name="admin_save_settings">حفظ إعدادات التطبيق</string>
+    <string name="admin_access_denied">تم رفض الوصول: يلزم صلاحيات المالك أو المسؤول أو المشرف.</string>
+    <string name="owner_admin_section_title">إدارة المالك الحصرية</string>
+    <string name="owner_admin_management_title">إدارة المسؤولين</string>
+    <string name="owner_mod_management_title">إدارة المشرفين</string>
+    <string name="owner_assign_staff_btn">تعيين طاقم إدارة</string>
+    <string name="owner_revoke_staff_btn">سحب صلاحيات الطاقم</string>
+    <string name="owner_audit_logs_title">سجلات التدقيق</string>
+    <string name="owner_app_settings_title">إعدادات التطبيق</string>
+    <string name="owner_verif_review_title">مراجعة التوثيق المهني</string>
+    <string name="owner_user_management_title">إدارة الأعضاء</string>
+
+    <!-- Common Actions & Navigation (Arabic) -->
+    <string name="action_close">إغلاق</string>
+    <string name="action_add">إضافة</string>
+    <string name="topbar_ai_cd">الذكاء الاصطناعي البيطري</string>
+    <string name="topbar_messages_cd">الرسائل المباشرة</string>
+    <string name="topbar_notifications_cd">الإشعارات</string>
+
+    <!-- Appearance & Dark Mode (Arabic) -->
+    <string name="appearance_section_title">المظهر</string>
+    <string name="appearance_subtitle">اختر مظهر تطبيق VETO على هذا الجهاز</string>
+    <string name="appearance_theme_palette_title">لون التطبيق</string>
+    <string name="appearance_theme_palette_subtitle">اختر لوحة الألوان المفضلة لتطبيق VETO</string>
+    <string name="appearance_theme_blue">المظهر الأزرق</string>
+    <string name="appearance_theme_blue_desc">أزرق داكن وفيروزي</string>
+    <string name="appearance_theme_pink">المظهر الوردي</string>
+    <string name="appearance_theme_pink_desc">وردي هادئ وتوتي</string>
+    <string name="appearance_theme_selected">مُفعَّل</string>
+    <string name="appearance_mode_title">وضع العرض</string>
+    <string name="appearance_light">الوضع الفاتح</string>
+    <string name="appearance_dark">الوضع الداكن</string>
+    <string name="appearance_system">افتراضي النظام</string>
+
+    <!-- Clinical Case Sex & Discussion Chat (Arabic) -->
+    <string name="create_case_title">استشارة حالة إكلينيكية جديدة</string>
+    <string name="create_case_submit_btn">نشر الحالة الإكلينيكية</string>
+    <string name="case_sex_label">الجنس *</string>
+    <string name="case_sex_male">ذكر</string>
+    <string name="case_sex_female">أنثى</string>
+    <string name="case_sex_required_error">يرجى تحديد الجنس (ذكر أو أنثى) قبل نشر الحالة.</string>
+    <string name="case_sex_display_prefix">الجنس: %1$s</string>
+    <string name="case_discuss_btn">مناقشة هذه الحالة</string>
+    <string name="case_discussion_title">مناقشة الحالة الإكلينيكية</string>
+    <string name="case_discussion_open">مفتوح للزملاء الموثقين</string>
+    <string name="case_discussion_restricted">مقيد (المالك والمعتمدون فقط)</string>
+    <string name="case_discussion_access_controls">التحكم في الوصول للمناقشة</string>
+    <string name="case_discussion_approved_users_hint">معرفات المشاركين المعتمدين (اختياري)</string>
+    <string name="case_discussion_collaborator_uid_label">معرف الزميل المعتمد (UID)</string>
+    <string name="case_discussion_restricted_notice">قصر مالك الحالة هذه المناقشة على الزملاء المعتمدين فقط.</string>
+    <string name="case_discussion_question_label">السؤال الإكلينيكي</string>
+    <string name="case_discussion_empty">لا توجد رسائل في مناقشة هذه الحالة بعد. ابدأ الاستشارة الإكلينيكية أدناه.</string>
+    <string name="case_discussion_input_hint">اكتب ملاحظة إكلينيكية أو رأياً علاجياً…</string>
+    <string name="case_discussion_send">إرسال</string>
+
+    <!-- Veterinary Dose Calculator & Plumb's Reference (Arabic) -->
+    <string name="calc_suite_title">الحاسبات البيطرية الإكلينيكية</string>
+    <string name="calc_suite_subtitle">تحويل الجرعات، مرجع Plumb\'s وحساب السوائل</string>
+    <string name="calc_clinical_disclaimer">للمساعدة الإكلينيكية فقط. تحقق دائماً من النوع والطريقة والتركيز وموانع الاستعمال في دليل Plumb\'s البيطري.</string>
+    <string name="dose_ref_button_title">مرجع الجرعات البيطرية</string>
+    <string name="dose_ref_button_subtitle">ابحث في بروتوكولات الأنواع المنسوبة لمرجع Plumb\'s</string>
+    <string name="dose_calc_card_title">حاسبة الجرعة والحجم</string>
+    <string name="dose_unit_label">وحدة الجرعة</string>
+    <string name="dose_route_label">طريقة الإعطاء</string>
+    <string name="dose_weight_required_label">وزن الحيوان (كجم) *</string>
+    <string name="dose_weight_optional_label">وزن الحيوان (كجم، اختياري)</string>
+    <string name="dose_target_dose_label">الجرعة المستهدفة (%1$s)</string>
+    <string name="dose_conc_unit_label">وحدة التركيز</string>
+    <string name="dose_conc_value_label">التركيز (%1$s)</string>
+    <string name="dose_result_title">الجرعة المحسوبة للإعطاء</string>
+    <string name="dose_total_dose_prefix">إجمالي المادة الفعالة: %1$s</string>
+    <string name="dose_ref_source_header">المصدر المرجعي الموثق: Plumb\'s Veterinary Drug Handbook</string>
+    <string name="dose_ref_search_hint">ابحث عن الدواء أو النوع أو الاستخدام…</string>
+    <string name="dose_ref_all_species">جميع الأنواع</string>
+    <string name="dose_ref_apply_btn">تطبيق في الحاسبة</string>
+
+    <!-- Marketplace EGP Labels (Arabic) -->
+    <string name="marketplace_asking_price_egp_label">السعر المطلوب (ج.م)</string>
+    <string name="marketplace_price_range_egp">نطاق السعر (ج.م)</string>
+    <string name="marketplace_make_offer_egp_label">عرضك (ج.م)</string>
+
+    <!-- Profile Photo Upload & Management (Arabic) -->
+    <string name="profile_photo_edit_cd">تغيير الصورة الشخصية</string>
+    <string name="profile_photo_dialog_title">الصورة الشخصية</string>
+    <string name="profile_photo_dialog_subtitle">اختر صورة واضحة لملفك الشخصي على VETO (بصيغة JPEG أو PNG أو WebP، بحد أقصى 5 ميجابايت).</string>
+    <string name="profile_photo_choose_gallery">اختيار من المعرض</string>
+    <string name="profile_photo_choose_another">اختيار صورة أخرى</string>
+    <string name="profile_photo_preview_label">معاينة الصورة</string>
+    <string name="profile_photo_processing">جارٍ تجهيز الصورة…</string>
+    <string name="profile_photo_uploading">جارٍ رفع الصورة… %1$d%%</string>
+    <string name="profile_photo_removing">جارٍ إزالة الصورة…</string>
+    <string name="profile_photo_save">حفظ الصورة</string>
+    <string name="profile_photo_cancel">إلغاء</string>
+    <string name="profile_photo_remove">إزالة الصورة الحالية</string>
+    <string name="profile_photo_updated_success">تم تحديث الصورة الشخصية بنجاح.</string>
+    <string name="profile_photo_removed_success">تمت إزالة الصورة الشخصية.</string>
+
+    <!-- Professional Identity & Distinction Badge System (Arabic) -->
+    <string name="badge_section_title">الشارات المهنية الموثقة</string>
+    <string name="badge_apply_cta">التقديم لشارة عضو هيئة تدريس / أخصائي / متميز</string>
+    <string name="badge_nominate_cta">ترشيح زميل لوسام التميز المهني</string>
+    <string name="badge_application_title">طلب شارة مهنية موثقة</string>
+    <string name="badge_nomination_title">ترشيح زميل لشارة مهني متميز</string>
+    <string name="badge_details_title">تفاصيل الشارة والاعتماد المهني</string>
+    <string name="badge_issuing_authority">الجهة المُصدرة / المؤسسة</string>
+    <string name="badge_faculty_label">الكلية</string>
+    <string name="badge_department_label">القسم الأكاديمي</string>
+    <string name="badge_academic_position_label">الدرجة / المنصب الأكاديمي</string>
+    <string name="badge_verified_specialty_label">التخصص البيطري المعتمد</string>
+    <string name="badge_criteria_label">معايير التميز</string>
+    <string name="badge_rationale_label">حيثيات قرار اللجنة</string>
+    <string name="badge_issued_date_label">تاريخ الإصدار</string>
+    <string name="badge_expires_date_label">تاريخ الانتهاء</string>
+    <string name="badge_next_reverification_label">موعد إعادة التحقق الدوري</string>
+    <string name="badge_private_evidence_notice">تُحفظ مستندات الإثبات بسرية تامة ولا يطلع عليها سوى المراجعين المخوّلين.</string>
+    <string name="badge_ai_guard_notice">يتحقق الذكاء الاصطناعي من وضوح المستند ويستخرج البيانات فقط؛ الاعتماد النهائي يتم حصرياً بواسطة المراجعين البشريين المخولين أو لجنة التميز.</string>
+    <string name="badge_submit_application">إرسال طلب الشارة</string>
+    <string name="badge_submit_nomination">إرسال ترشيح الزميل</string>
+    <string name="verification_center_title">مركز التحقق والاعتماد المهني</string>
+    <string name="verification_center_subtitle">مراجعة الشارات المستقلة ولجنة التميز وسجل التدقيق</string>
+    <string name="verification_center_open_btn">فتح مركز التحقق المهني</string>
+    <string name="verification_center_access_denied">تم رفض الوصول: يلزم صلاحية مراجع شارات أو عضو لجنة التميز أو المالك.</string>
+    <string name="badge_governance_reviewer_role">مراجع شارات (أعضاء التدريس والأخصائيين)</string>
+    <string name="badge_governance_committee_role">عضو لجنة المهني المتميز</string>
+    <string name="badge_self_approval_locked">تم حظر المراجعة الذاتية: يجب أن يراجع هذا الطلب مراجع مخول آخر.</string>
+    <string name="badge_mandatory_reason_title">السبب مطلوب</string>
+    <string name="badge_mandatory_reason_hint">أدخل سبباً واضحاً يُسجَّل في سجل التدقيق الدائم…</string>
+    <string name="badge_specialists_search_header">الزملاء والأخصائيون الموثقون</string>
+
+    <!-- Bottom Navigation (6 Destinations - Arabic) -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_community">المجتمع</string>
+    <string name="nav_training">التدريب</string>
+    <string name="nav_veto_ai">ذكاء VETO</string>
+    <string name="nav_marketplace">السوق</string>
+    <string name="nav_profile">حسابي</string>
+
+    <!-- Home Screen Redesign (Arabic) -->
+    <string name="home_brand_title">VETO</string>
+    <string name="home_brand_subtitle">الشبكة البيطرية الإكلينيكية</string>
+    <string name="home_appbar_menu_cd">قائمة التنقل</string>
+    <string name="home_appbar_profile_cd">فتح ملفي الشخصي</string>
+    <string name="home_menu_messages">الرسائل المباشرة</string>
+    <string name="home_menu_emergency">استشارات الطوارئ</string>
+    <string name="home_menu_clinics">دليل العيادات</string>
+    <string name="home_menu_calculators">الحاسبات الإكلينيكية</string>
+    <string name="home_menu_shared_cases">الحالات الإكلينيكية المشتركة</string>
+    <string name="home_menu_profile">الملف الشخصي</string>
+    <string name="home_search_placeholder">ابحث عن الأطباء والمنشورات والحالات والتدريب والمعدات…</string>
+    <string name="home_search_cd">البحث في VETO</string>
+    <string name="home_search_clear_cd">مسح البحث</string>
+    <string name="home_search_results_header">نتائج البحث</string>
+    <string name="home_search_training_section">التدريب والتعليم المستمر</string>
+    <string name="home_search_marketplace_section">سوق المعدات البيطرية</string>
+    <string name="home_search_cases_section">الحالات الإكلينيكية</string>
+    <string name="home_stories_title">إضاءات المجتمع والعيادات</string>
+    <string name="home_story_add_label">أضف قصة</string>
+    <string name="home_story_add_cd">مشاركة تحديث أو حالة إكلينيكية جديدة</string>
+    <string name="home_story_cat_doctor">طبيب</string>
+    <string name="home_story_cat_clinical">إكلينيكي</string>
+    <string name="home_story_cat_educational">تعليمي</string>
+    <string name="home_story_cat_event">فعالية</string>
+    <string name="home_stories_empty_hint">شارك حالة إكلينيكية أو منشوراً لعرض أبرز مستجدات اليوم.</string>
+    <string name="home_add_story_dialog_title">المشاركة في المجتمع</string>
+    <string name="home_add_story_dialog_msg">رفع القصص المؤقتة لـ 24 ساعة غير متاح حالياً في الخادم. يمكنك نشر حالة إكلينيكية أو منشور مهني لمشاركته مع الزملاء.</string>
+    <string name="home_quick_actions_title">إجراءات سريعة</string>
+    <string name="home_action_create_case">إنشاء حالة إكلينيكية</string>
+    <string name="home_action_create_post">إنشاء منشور</string>
+    <string name="home_action_explore_training">استكشف التدريب</string>
+    <string name="home_action_open_ai">فتح ذكاء VETO</string>
+    <string name="home_feed_title">خلاصة المجتمع</string>
+    <string name="home_feed_view_all">عرض الكل</string>
+    <string name="home_filter_for_you">مختارات لك</string>
+    <string name="home_filter_latest">الأحدث</string>
+    <string name="home_filter_clinical_cases">الحالات الإكلينيكية</string>
+    <string name="home_filter_following">المتابَعون</string>
+    <string name="home_feed_loading">جارٍ تحميل خلاصة المجتمع البيطري…</string>
+    <string name="home_feed_error_title">تعذر تحميل الخلاصة</string>
+    <string name="home_feed_empty_title">لا توجد عناصر حالياً</string>
+    <string name="home_feed_empty_message">لا توجد منشورات أو حالات إكلينيكية بعد. ابدأ بمشاركة أول حالة أو عُد لاحقاً.</string>
+    <string name="home_feed_following_empty">لا توجد تحديثات من الأطباء المتابَعين بعد. تابع زملاء موثقين لتخصيص هذه القائمة.</string>
+    <string name="home_feed_search_empty">لم يتم العثور على أطباء أو منشورات أو حالات أو دورات أو معدات تطابق \"%1$s\".</string>
+    <string name="home_card_clinical_case_badge">حالة إكلينيكية</string>
+    <string name="home_card_educational_badge">محتوى تعليمي</string>
+    <string name="home_card_discussion_badge">مناقشة مهنية</string>
+    <string name="home_card_like_cd">إعجاب</string>
+    <string name="home_card_comment_cd">التعليقات</string>
+    <string name="home_card_share_cd">مشاركة</string>
+    <string name="home_card_bookmark_cd">حفظ</string>
+    <string name="home_card_review_case">مراجعة الحالة</string>
+    <string name="home_card_references_count">%1$d مراجع علمية</string>
+</resources>

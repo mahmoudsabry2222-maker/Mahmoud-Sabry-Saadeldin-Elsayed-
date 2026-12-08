@@ -1,0 +1,6 @@
+{
+  "name": "Veto",
+  "description": "Professional Veterinary Community, Clinical Cases, Training, & Marketplace ecosystem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

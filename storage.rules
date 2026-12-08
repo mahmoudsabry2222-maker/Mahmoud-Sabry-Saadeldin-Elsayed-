@@ -1,0 +1,102 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNotSuspended() {
+      return !(('suspended' in request.auth.token) && request.auth.token.suspended == true);
+    }
+
+    function isPrivilegedReviewer() {
+      return isAuthenticated() && (
+        ('owner' in request.auth.token && request.auth.token.owner == true) ||
+        ('admin' in request.auth.token && request.auth.token.admin == true) ||
+        ('role' in request.auth.token && request.auth.token.role in ['OWNER', 'ADMIN'])
+      );
+    }
+
+    function isBadgeAuthority() {
+      return isAuthenticated() && isNotSuspended() && (
+        ('owner' in request.auth.token && request.auth.token.owner == true) ||
+        ('badgeReviewer' in request.auth.token && request.auth.token.badgeReviewer == true) ||
+        ('distinguishedCommittee' in request.auth.token && request.auth.token.distinguishedCommittee == true) ||
+        ('role' in request.auth.token && request.auth.token.role == 'OWNER')
+      );
+    }
+
+    // Private professional verification documents:
+    // - Never publicly readable.
+    // - Only the submitting authenticated owner or an OWNER/ADMIN reviewer can read.
+    // - Only the authenticated non-suspended owner can upload (create) a valid image <= 8 MB.
+    // - Immutable after upload: client overwrite (update) and delete are strictly denied.
+    match /verificationDocuments/{userId}/{requestId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == userId || isPrivilegedReviewer()
+      );
+
+      allow create: if resource == null &&
+        isAuthenticated() &&
+        isNotSuspended() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+
+      allow update, delete: if false;
+    }
+
+    // Private supporting evidence for Faculty, Specialist, and Distinguished badge applications:
+    // - Never publicly readable and ordinary ADMINs without badge authority cannot read.
+    // - Only submitting owner or Owner / Badge Reviewer / Distinguished Committee can read.
+    match /badgeEvidence/{userId}/{applicationId}/{fileName} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == userId || isBadgeAuthority()
+      );
+
+      allow create: if resource == null &&
+        isAuthenticated() &&
+        isNotSuspended() &&
+        request.auth.uid == userId &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('(image/(jpeg|jpg|png|webp)|application/pdf)');
+
+      allow update, delete: if false;
+    }
+
+    // User profile photos:
+    // - Authenticated VETO members can read profile photos; unauthenticated public reads are denied.
+    // - Only the authenticated, non-suspended owner of {userId} can create a new (resource == null) valid JPEG/PNG/WebP <= 5 MB.
+    // - Immutable object overwrites (update) are denied; clients upload a fresh unique filename and delete the old one.
+    // - Only the authenticated owner of {userId} can delete their own profile photos.
+    match /profilePhotos/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+
+      allow create: if resource == null &&
+        isAuthenticated() &&
+        isNotSuspended() &&
+        request.auth.uid == userId &&
+        fileName.matches('profile_[A-Za-z0-9_-]+\\.(jpg|jpeg|png|webp)') &&
+        request.resource != null &&
+        request.resource.size > 0 &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+
+      allow update: if false;
+
+      allow delete: if isAuthenticated() &&
+        isNotSuspended() &&
+        request.auth.uid == userId;
+    }
+
+    // Deny all other storage paths by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

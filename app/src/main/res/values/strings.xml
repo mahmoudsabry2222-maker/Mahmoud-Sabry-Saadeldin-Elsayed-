@@ -1,0 +1,288 @@
+<resources>
+    <string name="app_name">Veto</string>
+    <string name="app_brand_tagline">VETO • Veterinary Professional Network</string>
+    <string name="app_credit_author" translatable="false">by Dr. Mahmoud Sabry</string>
+    <string name="login_branding_credit" translatable="false">By Dr. Mahmoud Sabry</string>
+    <string name="about_veto_title">About VETO</string>
+    <string name="about_veto_description">Clinical case collaboration, urgent veterinary consultations, continuing education, and clinic discovery for veterinary professionals.</string>
+
+    <!-- AI Professional Identity Verification -->
+    <string name="verif_screen_title">AI Identity Verification</string>
+    <string name="verif_screen_subtitle">Upload your Veterinary Syndicate Card or Faculty Student ID for AI pre-screening and Admin review.</string>
+    <string name="verif_doc_type_label">Select Official Document Type</string>
+    <string name="verif_pick_gallery">Choose from Gallery</string>
+    <string name="verif_take_photo">Capture Camera Photo</string>
+    <string name="verif_analyzing">Analyzing document with OCR &amp; VETO AI…</string>
+    <string name="verif_submit_btn">Submit Securely for Review</string>
+    <string name="verif_retake_btn">Capture Another Photo</string>
+    <string name="verif_ai_guard_notice">AI validates document readability and extracts details only. Final verification is approved exclusively by VETO Owners &amp; Admins.</string>
+    <string name="verif_status_not_submitted">Not Submitted</string>
+    <string name="verif_status_pending">Pending Review</string>
+    <string name="verif_status_approved">Approved</string>
+    <string name="verif_status_rejected">Rejected</string>
+    <string name="verif_status_needs_resubmission">Needs Resubmission</string>
+    <string name="verif_doc_syndicate_card">Veterinary Syndicate ID Card</string>
+    <string name="verif_doc_student_id_card">Veterinary Faculty / University Student ID Card</string>
+    <string name="verif_reg_number_label">Professional License / Registration Number</string>
+    <string name="verif_reg_number_placeholder">Enter your registration number (optional)</string>
+    <string name="verif_student_reg_notice">Student registration numbers identify academic enrollment only and are never treated as a veterinary medical license.</string>
+    <string name="verif_issuing_org_label">Issuing Organization</string>
+    <string name="verif_org_egyptian_syndicate">Egyptian Veterinary Syndicate</string>
+    <string name="verif_org_vet_faculty">Veterinary Faculty / University</string>
+    <string name="verif_org_other_authority">Other veterinary authority</string>
+    <string name="verif_grad_year_graduate">Graduation Year (Optional)</string>
+    <string name="verif_grad_year_student">Expected Graduation Year (Optional)</string>
+
+    <!-- Owner & Admin Governance Dashboard -->
+    <string name="admin_console_title">Owner &amp; Admin Console</string>
+    <string name="admin_console_subtitle">Platform governance, AI verification queue &amp; trust moderation</string>
+    <string name="admin_open_console">Open Owner Console</string>
+    <string name="admin_tab_overview">Overview</string>
+    <string name="admin_tab_users">Users</string>
+    <string name="admin_tab_verifications">Verify IDs</string>
+    <string name="admin_tab_moderation">Moderate</string>
+    <string name="admin_tab_governance">Governance</string>
+    <string name="admin_approve">Approve</string>
+    <string name="admin_reject">Reject</string>
+    <string name="admin_request_resubmit">Request Resubmission</string>
+    <string name="admin_suspend">Suspend</string>
+    <string name="admin_reactivate">Reactivate</string>
+    <string name="admin_assign_role">Change Role</string>
+    <string name="admin_owner_protected">Protected Owner Account</string>
+    <string name="admin_remove_content">Remove Content</string>
+    <string name="admin_dismiss_report">Dismiss Report</string>
+    <string name="admin_save_settings">Save App Settings</string>
+    <string name="admin_access_denied">Access denied: Owner, Admin, or Moderator claims required.</string>
+    <string name="owner_admin_section_title">Owner Administration</string>
+    <string name="owner_admin_management_title">Admin Management</string>
+    <string name="owner_mod_management_title">Moderator Management</string>
+    <string name="owner_assign_staff_btn">Assign Staff</string>
+    <string name="owner_revoke_staff_btn">Revoke Staff Permissions</string>
+    <string name="owner_audit_logs_title">Audit Logs</string>
+    <string name="owner_app_settings_title">Application Settings</string>
+    <string name="owner_verif_review_title">Professional Verification Review</string>
+    <string name="owner_user_management_title">User Management</string>
+
+    <!-- Common Actions & Navigation -->
+    <string name="action_close">Close</string>
+    <string name="action_add">Add</string>
+    <string name="topbar_ai_cd">VETO Clinical AI</string>
+    <string name="topbar_messages_cd">Direct Messages</string>
+    <string name="topbar_notifications_cd">Notifications</string>
+
+    <!-- Appearance & Dark Mode -->
+    <string name="appearance_section_title">Appearance</string>
+    <string name="appearance_subtitle">Choose how VETO looks on this device</string>
+    <string name="appearance_theme_palette_title">App Theme</string>
+    <string name="appearance_theme_palette_subtitle">Personalize VETO with Blue or Pink colors</string>
+    <string name="appearance_theme_blue">Blue Theme</string>
+    <string name="appearance_theme_blue_desc">Navy &amp; Teal</string>
+    <string name="appearance_theme_pink">Pink Theme</string>
+    <string name="appearance_theme_pink_desc">Rose &amp; Berry</string>
+    <string name="appearance_theme_selected">Selected</string>
+    <string name="appearance_mode_title">Display Mode</string>
+    <string name="appearance_light">Light Mode</string>
+    <string name="appearance_dark">Dark Mode</string>
+    <string name="appearance_system">System Default</string>
+
+    <!-- Clinical Case Sex & Discussion Chat -->
+    <string name="create_case_title">New Clinical Case Consultation</string>
+    <string name="create_case_submit_btn">Publish Clinical Case</string>
+    <string name="case_sex_label">Sex *</string>
+    <string name="case_sex_male">Male</string>
+    <string name="case_sex_female">Female</string>
+    <string name="case_sex_required_error">Please select Male or Female before publishing this case.</string>
+    <string name="case_sex_display_prefix">Sex: %1$s</string>
+    <string name="case_discuss_btn">Discuss This Case</string>
+    <string name="case_discussion_title">Case Clinical Discussion</string>
+    <string name="case_discussion_open">Open to Verified Colleagues</string>
+    <string name="case_discussion_restricted">Restricted (Owner &amp; Approved Only)</string>
+    <string name="case_discussion_access_controls">Thread Access Controls</string>
+    <string name="case_discussion_approved_users_hint">Approved Participant UIDs (Optional)</string>
+    <string name="case_discussion_collaborator_uid_label">Approved Colleague UID</string>
+    <string name="case_discussion_restricted_notice">This case discussion is restricted by the case owner to approved colleagues only.</string>
+    <string name="case_discussion_question_label">Clinical Question</string>
+    <string name="case_discussion_empty">No messages in this case thread yet. Start the clinical consultation below.</string>
+    <string name="case_discussion_input_hint">Write a clinical observation or dosage opinion…</string>
+    <string name="case_discussion_send">Send</string>
+
+    <!-- Veterinary Dose Calculator & Plumb's Reference -->
+    <string name="calc_suite_title">Veterinary Clinical Calculators</string>
+    <string name="calc_suite_subtitle">Dose conversion, Plumb\'s reference &amp; fluid therapy</string>
+    <string name="calc_clinical_disclaimer">Clinical decision support only. Always verify species, route, concentration, and contraindications against Plumb\'s Veterinary Drug Handbook.</string>
+    <string name="dose_ref_button_title">Veterinary Dose Reference</string>
+    <string name="dose_ref_button_subtitle">Search species protocols with Plumb\'s attribution</string>
+    <string name="dose_calc_card_title">Dose &amp; Volume Calculator</string>
+    <string name="dose_unit_label">Dose Unit</string>
+    <string name="dose_route_label">Route</string>
+    <string name="dose_weight_required_label">Patient Weight (kg) *</string>
+    <string name="dose_weight_optional_label">Patient Weight (kg, optional)</string>
+    <string name="dose_target_dose_label">Target Dose (%1$s)</string>
+    <string name="dose_conc_unit_label">Concentration Unit</string>
+    <string name="dose_conc_value_label">Concentration (%1$s)</string>
+    <string name="dose_result_title">Calculated Administration</string>
+    <string name="dose_total_dose_prefix">Total Active Dose: %1$s</string>
+    <string name="dose_ref_source_header">Curated Reference Source: Plumb\'s Veterinary Drug Handbook</string>
+    <string name="dose_ref_search_hint">Search drug, species, or indication…</string>
+    <string name="dose_ref_all_species">All Species</string>
+    <string name="dose_ref_apply_btn">Apply to Calculator</string>
+
+    <!-- Marketplace EGP Labels -->
+    <string name="marketplace_asking_price_egp_label">Asking Price (EGP)</string>
+    <string name="marketplace_price_range_egp">Price Range (EGP)</string>
+    <string name="marketplace_make_offer_egp_label">Your Offer (EGP)</string>
+
+    <!-- Profile Photo Upload & Management -->
+    <string name="profile_photo_edit_cd">Change profile photo</string>
+    <string name="profile_photo_dialog_title">Profile Photo</string>
+    <string name="profile_photo_dialog_subtitle">Choose a clear photo for your VETO profile (JPEG, PNG, or WebP, max 5 MB).</string>
+    <string name="profile_photo_choose_gallery">Choose from Gallery</string>
+    <string name="profile_photo_choose_another">Choose Another Photo</string>
+    <string name="profile_photo_preview_label">Photo Preview</string>
+    <string name="profile_photo_processing">Preparing photo…</string>
+    <string name="profile_photo_uploading">Uploading photo… %1$d%%</string>
+    <string name="profile_photo_removing">Removing photo…</string>
+    <string name="profile_photo_save">Save Photo</string>
+    <string name="profile_photo_cancel">Cancel</string>
+    <string name="profile_photo_remove">Remove Current Photo</string>
+    <string name="profile_photo_updated_success">Profile photo updated successfully.</string>
+    <string name="profile_photo_removed_success">Profile photo removed.</string>
+
+    <!-- Shared Clinical Cases Feed -->
+    <string name="shared_cases_title">Shared Clinical Cases</string>
+    <string name="shared_cases_subtitle">Community veterinary case reports &amp; Firestore peer posts</string>
+    <string name="shared_cases_search_hint">Search cases, species, diagnosis, colleagues…</string>
+    <string name="shared_cases_loading">Fetching shared clinical cases from Firestore…</string>
+    <string name="shared_cases_empty_title">No Shared Clinical Cases Yet</string>
+    <string name="shared_cases_empty_message">No community clinical cases or peer posts match your current filters.</string>
+    <string name="shared_cases_publish_case">Share Case</string>
+    <string name="shared_cases_publish_post">New Post</string>
+    <string name="shared_cases_retry">Try Again</string>
+    <string name="shared_cases_refresh_cd">Refresh Firestore feed</string>
+    <string name="shared_cases_back_cd">Back</string>
+    <string name="shared_cases_sync_live">LIVE FIRESTORE</string>
+    <string name="shared_cases_sync_loading">SYNCING</string>
+    <string name="shared_cases_sync_error">SYNC ERROR</string>
+
+    <!-- Profile Load Recovery -->
+    <string name="profile_load_error_title">Unable to Load Profile</string>
+    <string name="profile_load_retry">Retry</string>
+    <string name="profile_load_sign_out">Sign Out</string>
+
+    <!-- Firebase Session & Security Rules Diagnostics -->
+    <string name="diagnostics_button_title">Firebase Session &amp; Rules Diagnostics</string>
+    <string name="diagnostics_button_subtitle">Inspect Auth UID, provider details &amp; Firestore read access</string>
+    <string name="diagnostics_dialog_title">Session &amp; Rules Diagnostics</string>
+    <string name="diagnostics_dialog_subtitle">Firebase Auth identity and /users/{uid} security rule read check</string>
+    <string name="diagnostics_running">Checking Auth session &amp; Firestore rules…</string>
+    <string name="diagnostics_rerun">Re-run Check</string>
+    <string name="diagnostics_copy">Copy</string>
+    <string name="diagnostics_copied_msg">Diagnostic report copied to clipboard.</string>
+
+    <!-- Firebase Connectivity & Latency Monitoring -->
+    <string name="connectivity_offline_title">Offline • Firebase Unreachable</string>
+    <string name="connectivity_offline_message">You appear to be offline. Profile data and cloud updates cannot load until your connection is restored.</string>
+    <string name="connectivity_latency_title">Slow Firebase Connection</string>
+    <string name="connectivity_latency_title_with_ms">Slow Firebase Connection (%1$d ms)</string>
+    <string name="connectivity_latency_message">Experiencing high network latency. Profile data may take longer to load or temporarily fail.</string>
+    <string name="connectivity_snackbar_offline">Offline: Firebase cannot be reached, so profile data may not load.</string>
+    <string name="connectivity_snackbar_latency">Slow Firebase connection detected. Profile data may take longer to load.</string>
+    <string name="connectivity_snackbar_restored">Firebase connection restored.</string>
+    <string name="connectivity_retry">Retry</string>
+    <string name="connectivity_dismiss_cd">Dismiss connectivity notice</string>
+
+    <!-- Professional Identity & Distinction Badge System -->
+    <string name="badge_section_title">Verified Professional Badges</string>
+    <string name="badge_apply_cta">Apply for Faculty / Specialist / Distinction Badge</string>
+    <string name="badge_nominate_cta">Nominate Colleague for Distinction</string>
+    <string name="badge_application_title">Professional Badge Application</string>
+    <string name="badge_nomination_title">Nominate Colleague for Distinction</string>
+    <string name="badge_details_title">Professional Credential Details</string>
+    <string name="badge_issuing_authority">Issuing Authority / Institution</string>
+    <string name="badge_faculty_label">Faculty / College</string>
+    <string name="badge_department_label">Academic Department</string>
+    <string name="badge_academic_position_label">Academic Position</string>
+    <string name="badge_verified_specialty_label">Verified Specialty</string>
+    <string name="badge_criteria_label">Distinction Criteria</string>
+    <string name="badge_rationale_label">Committee Decision Rationale</string>
+    <string name="badge_issued_date_label">Issued On</string>
+    <string name="badge_expires_date_label">Expires On</string>
+    <string name="badge_next_reverification_label">Next Re-verification</string>
+    <string name="badge_private_evidence_notice">Supporting verification documents are stored privately and visible only to authorized reviewers.</string>
+    <string name="badge_ai_guard_notice">AI validates document readability and extracts metadata only. Final badge approval is performed exclusively by authorized human reviewers or the Distinguished Committee.</string>
+    <string name="badge_submit_application">Submit Badge Application</string>
+    <string name="badge_submit_nomination">Submit Peer Nomination</string>
+    <string name="verification_center_title">Professional Verification Center</string>
+    <string name="verification_center_subtitle">Separated credential review, Distinguished Committee &amp; audit trail</string>
+    <string name="verification_center_open_btn">Open Verification Center</string>
+    <string name="verification_center_access_denied">Access denied: Badge Reviewer, Distinguished Committee, or Owner claims required.</string>
+    <string name="badge_governance_reviewer_role">Badge Reviewer (Faculty / Specialist / Vet)</string>
+    <string name="badge_governance_committee_role">Distinguished Committee Member</string>
+    <string name="badge_self_approval_locked">Self-review blocked: another authorized reviewer must review this request.</string>
+    <string name="badge_mandatory_reason_title">Reason Required</string>
+    <string name="badge_mandatory_reason_hint">Enter a clear rationale recorded in the immutable audit log…</string>
+    <string name="badge_specialists_search_header">Verified Colleagues &amp; Specialists</string>
+
+    <!-- Bottom Navigation (6 Destinations) -->
+    <string name="nav_home">Home</string>
+    <string name="nav_community">Community</string>
+    <string name="nav_training">Training</string>
+    <string name="nav_veto_ai">VETO AI</string>
+    <string name="nav_marketplace">Marketplace</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Home Screen Redesign -->
+    <string name="home_brand_title">VETO</string>
+    <string name="home_brand_subtitle">Veterinary Clinical Network</string>
+    <string name="home_appbar_menu_cd">Navigation Menu</string>
+    <string name="home_appbar_profile_cd">Open My Profile</string>
+    <string name="home_menu_messages">Direct Messages</string>
+    <string name="home_menu_emergency">Emergency Consultations</string>
+    <string name="home_menu_clinics">Clinics Directory</string>
+    <string name="home_menu_calculators">Clinical Calculators</string>
+    <string name="home_menu_shared_cases">Shared Clinical Cases</string>
+    <string name="home_menu_profile">My Profile</string>
+    <string name="home_search_placeholder">Search doctors, posts, cases, training &amp; marketplace…</string>
+    <string name="home_search_cd">Search VETO content</string>
+    <string name="home_search_clear_cd">Clear search</string>
+    <string name="home_search_results_header">Search Results</string>
+    <string name="home_search_training_section">Training &amp; CME</string>
+    <string name="home_search_marketplace_section">Veterinary Marketplace</string>
+    <string name="home_search_cases_section">Clinical Cases</string>
+    <string name="home_stories_title">Clinical &amp; Community Highlights</string>
+    <string name="home_story_add_label">Add Story</string>
+    <string name="home_story_add_cd">Share a new clinical update or case</string>
+    <string name="home_story_cat_doctor">Doctor</string>
+    <string name="home_story_cat_clinical">Clinical</string>
+    <string name="home_story_cat_educational">Educational</string>
+    <string name="home_story_cat_event">Event</string>
+    <string name="home_stories_empty_hint">Share a clinical case or peer post to start today\'s veterinary highlights.</string>
+    <string name="home_add_story_dialog_title">Share to Community</string>
+    <string name="home_add_story_dialog_msg">Dedicated 24-hour story uploads are not yet available on this backend. Publish a clinical case or peer post to share with colleagues.</string>
+    <string name="home_quick_actions_title">Quick Actions</string>
+    <string name="home_action_create_case">Create Clinical Case</string>
+    <string name="home_action_create_post">Create Post</string>
+    <string name="home_action_explore_training">Explore Training</string>
+    <string name="home_action_open_ai">Open VETO AI</string>
+    <string name="home_feed_title">Community Feed</string>
+    <string name="home_feed_view_all">View All</string>
+    <string name="home_filter_for_you">For You</string>
+    <string name="home_filter_latest">Latest</string>
+    <string name="home_filter_clinical_cases">Clinical Cases</string>
+    <string name="home_filter_following">Following</string>
+    <string name="home_feed_loading">Loading community clinical feed…</string>
+    <string name="home_feed_error_title">Unable to Load Feed</string>
+    <string name="home_feed_empty_title">No Feed Items Yet</string>
+    <string name="home_feed_empty_message">No posts or clinical cases are available yet. Share the first case or check back shortly.</string>
+    <string name="home_feed_following_empty">No updates from followed colleagues yet. Follow verified doctors to customize this stream.</string>
+    <string name="home_feed_search_empty">No doctors, posts, clinical cases, trainings, or equipment matched \"%1$s\".</string>
+    <string name="home_card_clinical_case_badge">Clinical Case</string>
+    <string name="home_card_educational_badge">Educational &amp; CME</string>
+    <string name="home_card_discussion_badge">Peer Discussion</string>
+    <string name="home_card_like_cd">Like</string>
+    <string name="home_card_comment_cd">Comments</string>
+    <string name="home_card_share_cd">Share</string>
+    <string name="home_card_bookmark_cd">Bookmark</string>
+    <string name="home_card_review_case">Review Case</string>
+    <string name="home_card_references_count">%1$d References</string>
+</resources>
